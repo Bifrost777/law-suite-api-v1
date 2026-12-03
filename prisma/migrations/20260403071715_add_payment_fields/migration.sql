@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "Payment" ADD COLUMN     "paymentDate" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN     "taxAmount" DECIMAL(65,30),
+ADD COLUMN     "taxRate" DECIMAL(65,30);

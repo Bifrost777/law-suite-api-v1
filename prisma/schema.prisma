@@ -1,0 +1,1778 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://postgres:Access@123@194.238.19.71:5432/law-suite"
+}
+
+model Tenant {
+  id            String         @id @default(uuid())
+  name          String
+  description   String?
+  status        TenantStatus   @default(active)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  deletedAt     DateTime?
+  createdById   String?
+  organizations Organization[]
+  createdBy     User?          @relation("TenantCreatedBy", fields: [createdById], references: [id])
+  notifications Notification[]
+
+  @@index([createdById])
+}
+
+model Organization {
+  id                   String                     @id @default(uuid())
+  name                 String
+  description          String?
+  status               OrganizationStatus         @default(active)
+  isDraft              Boolean                    @default(true)
+  tenantId             String
+  createdById          String?
+  parentId             String?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+  deletedAt            DateTime?
+  address              String?
+  city                 String?
+  country              String?
+  district             String?
+  domain               String?
+  pinCode              String?
+  state                String?
+  cases                Case[]
+  caseNotes            CaseNote[]
+  licenseHistories     LicenseHistory[]
+  createdBy            User?                      @relation("OrgCreatedBy", fields: [createdById], references: [id])
+  parent               Organization?              @relation("OrgHierarchy", fields: [parentId], references: [id])
+  children             Organization[]             @relation("OrgHierarchy")
+  tenant               Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organizationLicenses OrganizationLicense[]
+  organizationSettings OrganizationSettings?
+  payments             Payment[]
+  paymentHistories     PaymentHistory[]
+  roles                Role[]
+  subscriptions        Subscription[]
+  tasks                Task[]
+  timeEntries          TimeEntry[]
+  caseDocuments        CaseDocument[]
+  users                User[]                     @relation("OrgUsers")
+  invoices             Invoice[]
+  transactions         Transaction[]
+  appointments         AppointmentRequest[]
+  expiredDocuments     ExpiredDocument[]
+  taskNotes            TaskNote[]
+  taskNoteComments     TaskNoteComment[]
+  documentVersions     DocumentVersion[]
+  hearings             CaseHearing[]
+  taskCategories       TaskCategory[]
+  caseMilestones       CaseMilestone[]
+  emailSettings        OrganizationEmailSettings? @relation("OrgEmailSettings")
+  emailTemplates       OrganizationEmailTemplate[]
+  refunds              Refund[]
+  notifications        Notification[]
+
+  @@unique([tenantId, name])
+}
+
+model User {
+  id                          String                      @id @default(uuid())
+  fullName                    String
+  firstName                   String?
+  lastName                    String?
+  email                       String                      @unique
+  userName                    String                      @unique
+  phone                       String?                     @unique
+  password                    String
+  status                      UserStatus                  @default(pending)
+  isGlobal                    Boolean                     @default(false)
+  isClient                    Boolean                     @default(false)
+  clientType                  String?
+  profileImage                String?
+  dob                         DateTime?
+  gender                      String?
+  address                     String?
+  city                        String?
+  district                    String?
+  state                       String?
+  country                     String?
+  pinCode                     String?
+  specialization              Specialization[]            @default([])
+  aadharNumber                String?
+  panNumber                   String?
+  barCouncilNumber            String?                     @unique
+  experienceYears             Int?
+  emailVerified               Boolean                     @default(false)
+  phoneVerified               Boolean                     @default(false)
+  twoFactorEnabled            Boolean                     @default(false)
+  twoFactorSecret             String?
+  failedLoginAttempts         Int                         @default(0)
+  accountLockedUntil          DateTime?
+  lastLoginAt                 DateTime?
+  organizationId              String?
+  organization                Organization?               @relation("OrgUsers", fields: [organizationId], references: [id])
+  subscriptionId              Int?
+  subscription                Subscription?               @relation("UserAssignedSubscription", fields: [subscriptionId], references: [id])
+  createdAt                   DateTime                    @default(now())
+  updatedAt                   DateTime                    @updatedAt
+  deletedAt                   DateTime?
+  targetedAuditLogs           AuditLog[]                  @relation("AuditLogTarget")
+  auditLogs                   AuditLog[]                  @relation("AuditLogActor")
+  casesAssigned               Case[]                      @relation("AssignedCases")
+  casesAsClient               Case[]                      @relation("ClientCases")
+  createdCases                Case[]                      @relation("CreatedCases")
+  caseDocuments               CaseDocument[]              @relation("UploadedDocuments")
+  createdNotes                CaseNote[]                  @relation("CreatedNotes")
+  documentVersions            DocumentVersion[]           @relation("VersionUploadedBy")
+  createdLicenses             License[]
+  createdLicenseHistories     LicenseHistory[]            @relation("LicenseHistoryCreatedBy")
+  licenseHistories            LicenseHistory[]            @relation("LicenseHistoryUser")
+  createdOrganizations        Organization[]              @relation("OrgCreatedBy")
+  createdOrganizationLicenses OrganizationLicense[]
+  organizationSettingsCreated OrganizationSettings[]
+  createdPayments             Payment[]
+  createdPaymentHistories     PaymentHistory[]
+  createdPermissions          Permission[]
+  planPermission              PlanPermission[]
+  createdRenewHistories       RenewHistory[]
+  createdRoles                Role[]
+  roleUsers                   RoleUser[]
+  createdSubscriptions        Subscription[]
+  assignedTasks               Task[]                      @relation("AssignedTasks")
+  createdTasks                Task[]                      @relation("CreatedTasks")
+  createdTaxes                Tax[]
+  createdTenants              Tenant[]                    @relation("TenantCreatedBy")
+  timeEntries                 TimeEntry[]                 @relation("UserTimeEntries")
+  trashedDocuments            TrashedDocument[]           @relation("TrashedByUser")
+  uploadedTrashedDocuments    TrashedDocument[]           @relation("UploadedTrashedDocumentUser")
+  caseMemberships             CaseMember[]                @relation("CaseMemberUser")
+  assignedCaseMembers         CaseMember[]                @relation("CaseMemberAssignedBy")
+  createdHearings             CaseHearing[]               @relation("CreatedHearings")
+  updatedHearings             CaseHearing[]               @relation("UpdatedHearings")
+  caseHistoriesChanged        CaseHistory[]               @relation("CaseHistoryChangedBy")
+  closedCases                 Case[]                      @relation("ClosedCases")
+  availabilitySlots           LawyerAvailability[]        @relation("LawyerAvailability")
+  appointmentsAsClient        AppointmentRequest[]        @relation("AppointmentClient")
+  appointmentsAsLawyer        AppointmentRequest[]        @relation("AppointmentLawyer")
+  appointmentsCreated         AppointmentRequest[]        @relation("AppointmentCreatedBy")
+  reschedualsRequested        AppointmentReschedule[]     @relation("RescheduleRequestedBy")
+  reschedualsApproved         AppointmentReschedule[]     @relation("RescheduleApprovedBy")
+  uploadedExpiredDocuments    ExpiredDocument[]           @relation("UploadedExpiredDocumentUser")
+  taskNotes                   TaskNote[]                  @relation("TaskNoteCreatedBy")
+  taskNoteAttachments         TaskNoteAttachment[]        @relation("TaskNoteAttachmentUploadedBy")
+  taskNoteComments            TaskNoteComment[]           @relation("TaskNoteCommentCreatedBy")
+  uploadedTaskAttachments     TaskAttachment[]            @relation("TaskAttachmentUploadedBy")
+  assignedByTasks             Task[]                      @relation("AssignedByTasks")
+  completedTaskChecklistItems TaskChecklist[]             @relation("TaskChecklistCompletedBy")
+  createdTaskChecklistItems   TaskChecklist[]             @relation("ChecklistCreatedBy")
+  taskComments                TaskComment[]               @relation("TaskCommentUser")
+  watchedTasks                TaskWatcher[]               @relation("TaskWatcherUser")
+  taskHistories               TaskHistory[]               @relation("TaskHistoryChangedBy")
+  taskTimeEntries             TaskTimeEntry[]
+  completedMilestones         CaseMilestone[]             @relation("MilestoneCompletedBy")
+  createdMilestones           CaseMilestone[]             @relation("MilestoneCreatedBy")
+  createdEmailSettings        OrganizationEmailSettings[] @relation("EmailSettingsCreatedBy")
+  createdEmailTemplates       OrganizationEmailTemplate[] @relation("EmailTemplateCreatedBy")
+  createdRefunds              Refund[]                    @relation("RefundCreatedBy")
+  receivedNotifications       Notification[]              @relation("RecipientNotifications")
+  sentNotifications           Notification[]              @relation("SenderNotifications")
+
+  @@index([organizationId, status])
+  @@index([subscriptionId])
+  @@index([email])
+  @@index([phone])
+  @@index([isClient])
+}
+
+model License {
+  id                   Int                   @id @default(autoincrement())
+  name                 String                @unique
+  description          String?
+  monthlyCost          Decimal
+  yearlyCost           Decimal
+  createdById          String?
+  status               PlanStatus            @default(active)
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  deletedAt            DateTime?
+  createdBy            User?                 @relation(fields: [createdById], references: [id])
+  licenseHistories     LicenseHistory[]
+  organizationLicenses OrganizationLicense[]
+  permissions          PlanPermission[]
+  roles                Role[]
+  subscriptions        Subscription[]
+}
+
+model OrganizationLicense {
+  id                Int                       @id @default(autoincrement())
+  totalLicenses     Int
+  availableLicenses Int
+  startDate         DateTime
+  endDate           DateTime?
+  organizationId    String
+  licenseId         Int
+  createdById       String?
+  status            OrganizationLicenseStatus @default(active)
+  createdAt         DateTime                  @default(now())
+  updatedAt         DateTime                  @updatedAt
+  deletedAt         DateTime?
+  organization      Organization              @relation(fields: [organizationId], references: [id])
+  license           License                   @relation(fields: [licenseId], references: [id])
+  createdBy         User?                     @relation(fields: [createdById], references: [id])
+  licenseHistories  LicenseHistory[]
+  subscriptions     Subscription[]
+}
+
+model OrganizationSettings {
+  id                  String       @id @default(uuid())
+  organizationId      String       @unique
+  logo                String?
+  favicon             String?
+  title               String?
+  timezone            String?      @default("UTC")
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  deletedAt           DateTime?
+  createdById         String?
+  s3AccessKeyId       String?
+  s3BucketName        String?
+  s3Endpoint          String?
+  s3Region            String?
+  s3SecretAccessKey   String?
+  storageBackend      String       @default("local")
+  allowedExtensions   String[]
+  maxFileSizeMB       Int?
+  maxDocumentVersions Int?         @default(10)
+  createdBy           User?        @relation(fields: [createdById], references: [id])
+  organization        Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+}
+
+model OrganizationEmailSettings {
+  id             String         @id @default(uuid())
+  organizationId String         @unique
+  host           String
+  port           Int
+  username       String
+  password       String
+  encryption     SmtpEncryption @default(TLS)
+  fromEmail      String
+  fromName       String?
+  replyTo        String?
+  isEnabled      Boolean        @default(true)
+  createdById    String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+  organization   Organization   @relation("OrgEmailSettings", fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?          @relation("EmailSettingsCreatedBy", fields: [createdById], references: [id])
+}
+
+model OrganizationEmailTemplate {
+  id             String           @id @default(uuid())
+  organizationId String
+  type           NotificationType
+  name           String
+  subject        String
+  body           String           @db.Text
+  isEnabled      Boolean          @default(true)
+  createdById    String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+
+  organization   Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy      User?            @relation("EmailTemplateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, type, deletedAt])
+  @@index([organizationId])
+  @@index([type])
+  @@index([organizationId, isEnabled])
+}
+
+model Subscription {
+  id                    Int                  @id @default(autoincrement())
+  status                SubscriptionStatus
+  period                BillingPeriod        @default(monthly)
+  startDate             DateTime
+  endDate               DateTime?
+  amount                Decimal?             @db.Decimal(12, 2)
+  taxRate               Decimal?             @db.Decimal(5, 2)
+  taxAmount             Decimal?             @db.Decimal(12, 2)
+  totalAmount           Decimal?             @db.Decimal(12, 2)
+  organizationId        String
+  createdById           String?
+  licenseId             Int
+  organizationLicenseId Int
+  reminderSent          Boolean             @default(false)
+  reminderSentAt        DateTime?
+  createdAt             DateTime            @default(now())
+  deletedAt             DateTime?
+  updatedAt             DateTime            @updatedAt
+  licenseHistories      LicenseHistory[]
+  payments              Payment[]
+  paymentHistories      PaymentHistory[]
+  renewHistories        RenewHistory[]
+  invoices              Invoice[]
+  transactions          Transaction[]
+  createdBy             User?               @relation(fields: [createdById], references: [id])
+  license               License             @relation(fields: [licenseId], references: [id])
+  organization          Organization        @relation(fields: [organizationId], references: [id])
+  organizationLicense   OrganizationLicense @relation(fields: [organizationLicenseId], references: [id])
+  assignedUsers         User[]              @relation("UserAssignedSubscription")
+}
+
+model Payment {
+  id              String         @id @default(uuid())
+  amount          Decimal
+  totalAmount     Decimal
+  paymentMethod   PaymentMethod
+  status          PaymentStatus
+  organizationId  String
+  subscriptionId  Int
+  createdById     String?
+  paymentDate     DateTime       @default(now())
+  taxAmount       Decimal?
+  taxRate         Decimal?
+  transactionId   String?
+  invoiceId       String?        @unique
+  invoiceNumber   String?        @unique
+  reminder72hSent Boolean        @default(false)
+  reminder24hSent Boolean        @default(false)
+  reminder6hSent  Boolean        @default(false)
+  createdAt       DateTime       @default(now())
+  deletedAt       DateTime?
+  updatedAt       DateTime       @updatedAt
+  idempotencyKey  String?        @unique
+  createdBy       User?          @relation(fields: [createdById], references: [id])
+  organization    Organization   @relation(fields: [organizationId], references: [id])
+  subscription    Subscription   @relation(fields: [subscriptionId], references: [id])
+  invoice         Invoice?
+  renewHistories  RenewHistory[]
+  transactions    Transaction[]
+  refunds         Refund[]
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([organizationId, paymentDate])
+  @@index([subscriptionId])
+  @@index([idempotencyKey])
+}
+
+model Role {
+  id             Int           @id @default(autoincrement())
+  name           String
+  slug           String
+  description    String?
+  isGlobal       Boolean       @default(false)
+  organizationId String?
+  licenseId      Int?
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+  license        License?      @relation(fields: [licenseId], references: [id])
+  createdBy      User?         @relation(fields: [createdById], references: [id])
+
+  rolePermissions RolePermission[]
+  roleUsers       RoleUser[]
+  caseMembers     CaseMember[]
+
+  @@unique([slug, organizationId, isGlobal])
+  @@index([organizationId])
+  @@index([licenseId])
+}
+
+model RoleUser {
+  id        String    @id @default(uuid())
+  userId    String
+  createdAt DateTime  @default(now())
+  deletedAt DateTime?
+  updatedAt DateTime  @updatedAt
+  roleId    Int
+  role      Role      @relation(fields: [roleId], references: [id])
+  user      User      @relation(fields: [userId], references: [id])
+
+  @@unique([userId, roleId])
+}
+
+model Permission {
+  id              Int              @id @default(autoincrement())
+  name            String
+  slug            String           @unique
+  description     String?          @db.VarChar(255)
+  createdById     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  deletedAt       DateTime?
+  createdBy       User?            @relation(fields: [createdById], references: [id])
+  planPermissions PlanPermission[]
+  rolePermissions RolePermission[]
+
+  @@index([createdById])
+}
+
+model RolePermission {
+  id           String     @id @default(uuid())
+  permissionId Int
+  roleId       Int
+  permission   Permission @relation(fields: [permissionId], references: [id])
+  role         Role       @relation(fields: [roleId], references: [id])
+
+  @@unique([roleId, permissionId])
+}
+
+model PlanPermission {
+  id           Int        @id @default(autoincrement())
+  licenseId    Int
+  permissionId Int
+  createdAt    DateTime   @default(now())
+  createdById  String?
+  deletedAt    DateTime?
+  updatedAt    DateTime   @updatedAt
+  createdBy    User?      @relation(fields: [createdById], references: [id])
+  license      License    @relation(fields: [licenseId], references: [id])
+  permission   Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([licenseId, permissionId])
+}
+
+model LicenseHistory {
+  id                    String               @id @default(uuid())
+  userId                String
+  organizationId        String
+  subscriptionId        Int?
+  createdById           String?
+  licenseId             Int
+  organizationLicenseId Int?
+  createdBy             User?                @relation("LicenseHistoryCreatedBy", fields: [createdById], references: [id])
+  license               License              @relation(fields: [licenseId], references: [id])
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  organizationLicense   OrganizationLicense? @relation(fields: [organizationLicenseId], references: [id])
+  subscription          Subscription?        @relation(fields: [subscriptionId], references: [id])
+  user                  User                 @relation("LicenseHistoryUser", fields: [userId], references: [id])
+}
+
+model PaymentHistory {
+  id             String        @id @default(uuid())
+  organizationId String
+  subscriptionId Int?
+  paymentId      String?
+  amount         Decimal?
+  taxRate        Decimal?
+  taxAmount      Decimal?
+  totalAmount    Decimal?
+  transactionId  String?
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  createdBy      User?         @relation(fields: [createdById], references: [id])
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  subscription   Subscription? @relation(fields: [subscriptionId], references: [id])
+}
+
+model Invoice {
+  id                 String        @id @default(uuid())
+  invoiceNumber      String        @unique
+  organizationId     String
+  subscriptionId     Int?
+  paymentId          String?       @unique
+  billingName        String?
+  billingAddress     String?
+  billingCity        String?
+  billingState       String?
+  billingCountry     String?
+  billingPinCode     String?
+  gstin              String?
+  billingPeriodStart DateTime?
+  billingPeriodEnd   DateTime?
+  billingPeriod      String?
+  discount           Decimal?      @default(0)
+  notes              String?
+  currency           String?       @default("INR")
+  amount             Decimal
+  taxRate            Decimal?      @default(18.0)
+  taxAmount          Decimal       @default(0)
+  totalAmount        Decimal
+  status             InvoiceStatus @default(issued)
+  issuedAt           DateTime      @default(now())
+  dueDate            DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  deletedAt          DateTime?
+  organization       Organization  @relation(fields: [organizationId], references: [id])
+  subscription       Subscription? @relation(fields: [subscriptionId], references: [id])
+  payment            Payment?      @relation(fields: [paymentId], references: [id])
+  transactions       Transaction[]
+  items              InvoiceItem[]
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([subscriptionId])
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  description String
+  quantity    Decimal  @default(1)
+  unitPrice   Decimal  @db.Decimal(12, 2)
+  taxRate     Decimal  @db.Decimal(5, 2)
+  taxAmount   Decimal  @db.Decimal(12, 2)
+  totalAmount Decimal  @db.Decimal(12, 2)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+}
+
+model Transaction {
+  id             String         @id @default(uuid())
+  organizationId String
+  subscriptionId Int?
+  invoiceId      String?
+  paymentId      String?
+  amount         Decimal
+  taxRate        Decimal?       @default(18.0)
+  taxAmount      Decimal?
+  totalAmount    Decimal?
+  paymentMethod  PaymentMethod?
+  status         PaymentStatus
+  transactionId  String?
+  orderId        String?
+  failureReason  String?
+  metadata       Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  subscription   Subscription?  @relation(fields: [subscriptionId], references: [id])
+  invoice        Invoice?       @relation(fields: [invoiceId], references: [id])
+  payment        Payment?       @relation(fields: [paymentId], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status])
+  @@index([organizationId, paymentMethod])
+  @@index([transactionId])
+  @@index([orderId])
+  @@index([paymentId])
+}
+
+model Tax {
+  id          String    @id @default(uuid())
+  createdById String?
+  createdAt   DateTime  @default(now())
+  deletedAt   DateTime?
+  updatedAt   DateTime  @updatedAt
+  rate        Float
+  type        String
+  isActive    Boolean   @default(true)
+  createdBy   User?     @relation(fields: [createdById], references: [id])
+
+  @@unique([type, rate, deletedAt])
+}
+
+model RenewHistory {
+  id             String         @id @default(uuid())
+  subscriptionId Int
+  paymentId      String?
+  period         BillingPeriod?
+  startDate      DateTime?
+  endDate        DateTime?
+  amount         Decimal?
+  taxRate        Decimal?
+  taxAmount      Decimal?
+  totalAmount    Decimal?
+  createdById    String?
+  createdAt      DateTime       @default(now())
+  deletedAt      DateTime?
+  updatedAt      DateTime       @updatedAt
+  createdBy      User?          @relation(fields: [createdById], references: [id])
+  payment        Payment?       @relation(fields: [paymentId], references: [id])
+  subscription   Subscription   @relation(fields: [subscriptionId], references: [id])
+
+  @@index([subscriptionId, createdAt])
+  @@index([paymentId])
+}
+
+enum InvoiceStatus {
+  draft
+  issued
+  unpaid
+  paid
+  overdue
+  cancelled
+  refunded
+}
+
+enum RefundStatus {
+  pending
+  completed
+  failed
+}
+
+model Refund {
+  id             String       @id @default(uuid())
+  paymentId      String
+  organizationId String
+  amount         Decimal      @db.Decimal(12, 2)
+  reason         String?
+  status         RefundStatus @default(pending)
+  transactionId  String?
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  payment        Payment      @relation(fields: [paymentId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  createdBy      User?        @relation("RefundCreatedBy", fields: [createdById], references: [id])
+
+  @@index([organizationId, createdAt])
+  @@index([paymentId])
+}
+
+model AuditLog {
+  id             String   @id @default(uuid())
+  userId         String?
+  targetUserId   String?
+  organizationId String?
+  action         String
+  resourceType   String
+  resourceId     String?
+  metadata       Json?
+  status         String?
+  ipAddress      String?
+  userAgent      String?
+  method         String?
+  routePath      String?
+  createdAt      DateTime @default(now())
+  targetUser     User?    @relation("AuditLogTarget", fields: [targetUserId], references: [id])
+  user           User?    @relation("AuditLogActor", fields: [userId], references: [id])
+
+  @@index([createdAt])
+  @@index([organizationId, createdAt])
+  @@index([userId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([action, createdAt])
+  @@index([resourceType, resourceId])
+}
+
+model Case {
+  id                    String               @id @default(uuid())
+  caseNumber            String
+  title                 String
+  description           String?
+  caseType              CaseType
+  caseCategory          CaseCategory?
+  priority              CasePriority         @default(medium)
+  status                CaseStatus           @default(draft)
+  courtName             String?
+  courtNumber           String?
+  judgeName             String?
+  filingDate            DateTime?            @default(now())
+  nextHearingDate       DateTime?
+  closedDate            DateTime?
+  remarks               String?
+  caseValue             Decimal?
+  oppositePartyName     String?
+  oppositePartyAdvocate String?
+  organizationId        String
+  clientId              String?
+  assignedTo            String?
+  createdById           String?
+  archivedAt            DateTime?
+  closedById            String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+  deletedAt             DateTime?
+  assignedToUser        User?                @relation("AssignedCases", fields: [assignedTo], references: [id])
+  client                User?                @relation("ClientCases", fields: [clientId], references: [id])
+  createdBy             User?                @relation("CreatedCases", fields: [createdById], references: [id])
+  organization          Organization         @relation(fields: [organizationId], references: [id])
+  closedBy              User?                @relation("ClosedCases", fields: [closedById], references: [id])
+  documents             CaseDocument[]
+  hearings              CaseHearing[]
+  notes                 CaseNote[]
+  members               CaseMember[]
+  histories             CaseHistory[]
+  tasks                 Task[]
+  timeEntries           TimeEntry[]
+  appointments          AppointmentRequest[]
+  expiredDocuments      ExpiredDocument[]
+  documentVersions      DocumentVersion[]
+  milestones            CaseMilestone[]
+
+  @@unique([caseNumber, organizationId])
+  @@index([organizationId])
+  @@index([clientId])
+  @@index([assignedTo])
+  @@index([status])
+}
+
+model CaseMilestone {
+  id String @id @default(uuid())
+
+  caseId String
+  case   Case   @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+
+  milestoneNumber Int
+
+  title       String
+  description String?
+
+  status MilestoneStatus @default(pending)
+
+  dueDate DateTime?
+
+  completedAt   DateTime?
+  completedById String?
+  completedBy   User?     @relation("MilestoneCompletedBy", fields: [completedById], references: [id], onDelete: SetNull)
+
+  sortOrder Int @default(1)
+
+  createdById String
+  createdBy   User   @relation("MilestoneCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([caseId, milestoneNumber])
+  @@index([caseId])
+  @@index([caseId, sortOrder])
+  @@index([status])
+  @@index([dueDate])
+  @@index([createdById])
+  @@index([completedById])
+  @@index([organizationId])
+}
+
+model CaseMember {
+  id String @id @default(uuid())
+
+  caseId       String
+  userId       String
+  roleId       Int?
+  assignedById String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  case       Case  @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user       User  @relation("CaseMemberUser", fields: [userId], references: [id])
+  role       Role? @relation(fields: [roleId], references: [id])
+  assignedBy User? @relation("CaseMemberAssignedBy", fields: [assignedById], references: [id])
+
+  @@unique([caseId, userId])
+}
+
+model CaseHearing {
+  id                String        @id @default(uuid())
+  organizationId    String
+  caseId            String
+  hearingNumber     Int?
+  hearingDate       DateTime
+  hearingTime       DateTime?
+  status            HearingStatus @default(scheduled)
+  hearingType       HearingType   @default(general)
+  courtName         String?
+  courtNumber       String?
+  courtRoom         String?
+  judgeName         String?
+  benchName         String?
+  purpose           String?
+  agenda            String?
+  description       String?
+  outcome           String?
+  orderDetails      String?
+  adjournmentReason String?
+  nextHearingDate   DateTime?
+  reminderAt        DateTime?
+  reminderSent      Boolean       @default(false)
+  notes             String?
+  createdById       String?
+  updatedById       String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  deletedAt         DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  case         Case         @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("CreatedHearings", fields: [createdById], references: [id])
+  updatedBy    User?        @relation("UpdatedHearings", fields: [updatedById], references: [id])
+
+  @@index([organizationId])
+  @@index([caseId])
+  @@index([hearingDate])
+  @@index([status])
+  @@index([nextHearingDate])
+  @@index([organizationId, hearingDate])
+}
+
+model CaseNote {
+  id             String       @id @default(uuid())
+  caseId         String
+  title          String?
+  content        String
+  noteType       NoteType?
+  isPrivate      Boolean      @default(true)
+  organizationId String
+  createdById    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  case           Case         @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  createdBy      User?        @relation("CreatedNotes", fields: [createdById], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+  @@index([organizationId])
+}
+
+model CaseDocument {
+  id             String            @id @default(uuid())
+  caseId         String
+  organizationId String
+  name           String
+  storedName     String
+  originalName   String?
+  url            String
+  documentType   DocumentType?
+  mimeType       String?
+  fileSize       Int?
+  folderPath     String?
+  uploadedById   String?
+  versionNumber  Int               @default(1)
+  isConfidential Boolean           @default(false)
+  tags           String[]
+  expiresAt      DateTime?
+  ocrText        String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  deletedAt      DateTime?
+  case           Case              @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  uploadedBy     User?             @relation("UploadedDocuments", fields: [uploadedById], references: [id])
+  versions       DocumentVersion[]
+  organization   Organization      @relation(fields: [organizationId], references: [id])
+
+  @@index([caseId])
+  @@index([organizationId])
+}
+
+model DocumentVersion {
+  id             String        @id @default(uuid())
+  documentId     String
+  organizationId String
+  caseId         String
+  versionNumber  Int
+  name           String
+  storedName     String
+  originalName   String?
+  url            String
+  documentType   DocumentType?
+  mimeType       String?
+  fileSize       Int?
+  folderPath     String?
+  uploadedById   String?
+  isConfidential Boolean       @default(false)
+  tags           String[]
+  expiresAt      DateTime?
+  ocrText        String?
+  changeNote     String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  deletedAt      DateTime?
+  document       CaseDocument  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  case           Case          @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  uploadedBy     User?         @relation("VersionUploadedBy", fields: [uploadedById], references: [id])
+
+  @@index([documentId])
+  @@index([documentId, versionNumber])
+  @@index([organizationId])
+  @@index([caseId])
+}
+
+model CaseHistory {
+  id          String   @id @default(uuid())
+  caseId      String
+  action      String
+  changedById String
+  fieldName   String?
+  oldValue    Json?
+  newValue    Json?
+  remarks     String?
+  createdAt   DateTime @default(now())
+
+  case      Case @relation(fields: [caseId], references: [id])
+  changedBy User @relation("CaseHistoryChangedBy", fields: [changedById], references: [id])
+}
+
+model TrashedDocument {
+  id             String        @id @default(uuid())
+  sourceType     String
+  sourceId       String
+  name           String
+  url            String
+  fileSize       Int?
+  mimeType       String?
+  originalName   String?
+  folderPath     String?
+  documentType   DocumentType?
+  caseId         String?
+  organizationId String?
+  clientId       String?
+  versionNumber  Int?
+  uploadedById   String?
+  trashedById    String?
+  trashedAt      DateTime      @default(now())
+  documentId     String?
+  storedName     String?
+  isConfidential Boolean       @default(false)
+  tags           String[]      @default([])
+  expiresAt      DateTime?
+  ocrText        String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime?     @updatedAt
+  deletedAt      DateTime?
+  trashedBy      User?         @relation("TrashedByUser", fields: [trashedById], references: [id])
+  uploadedBy     User?         @relation("UploadedTrashedDocumentUser", fields: [uploadedById], references: [id])
+
+  @@index([uploadedById])
+  @@index([trashedById])
+  @@index([organizationId])
+  @@index([trashedAt])
+}
+
+model ExpiredDocument {
+  id             String        @id @default(uuid())
+  sourceId       String
+  name           String
+  storedName     String
+  originalName   String?
+  url            String
+  fileSize       Int?
+  mimeType       String?
+  folderPath     String?
+  documentType   DocumentType?
+  caseId         String
+  organizationId String
+  uploadedById   String?
+  versionNumber  Int           @default(1)
+  isConfidential Boolean       @default(false)
+  tags           String[]      @default([])
+  expiresAt      DateTime?
+  expiredAt      DateTime      @default(now())
+  purgeAfterAt   DateTime?
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime? @updatedAt
+  deletedAt DateTime?
+
+  case         Case         @relation(fields: [caseId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  uploadedBy   User?        @relation("UploadedExpiredDocumentUser", fields: [uploadedById], references: [id])
+
+  @@index([caseId])
+  @@index([organizationId])
+  @@index([expiredAt])
+  @@index([purgeAfterAt])
+}
+
+model Task {
+  id String @id @default(uuid())
+
+  // Organization
+  organizationId String
+  caseId         String?
+  parentTaskId   String?
+  categoryId     String?
+
+  // Task Details
+  title       String
+  description String?
+  taskNumber  String?
+
+  // Assignment
+  assignedToId String?
+  assignedById String?
+  createdById  String
+
+  // Status
+  status   TaskStatus   @default(todo)
+  priority TaskPriority @default(medium)
+  progress Int          @default(0)
+
+  // Dates
+  startDate   DateTime?
+  dueDate     DateTime?
+  completedAt DateTime?
+
+  // Time
+  estimatedHours Float?
+  actualHours    Float?
+
+  // Billing
+  billable      Boolean  @default(false)
+  hourlyRate    Decimal?
+  estimatedCost Decimal?
+  actualCost    Decimal?
+
+  // Reminder
+  reminderAt        DateTime?
+  reminderSent      Boolean   @default(false)
+  reminderCompleted Boolean   @default(false)
+
+  // Recurring
+  recurrenceType RecurrenceType?
+  recurrenceRule String?
+
+  // Workflow
+  stage     String?
+  sortOrder Int     @default(0)
+
+  // Visibility
+  isPrivate  Boolean @default(false)
+  isArchived Boolean @default(false)
+
+  // Metadata
+  labels String[]
+  color  String?
+
+  // Audit
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  // Relations
+  dependencies TaskDependency[] @relation("TaskDependencies")
+  dependents   TaskDependency[] @relation("TaskDependents")
+  organization Organization     @relation(fields: [organizationId], references: [id])
+  case         Case?            @relation(fields: [caseId], references: [id])
+  category     TaskCategory?    @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  assignedTo   User?            @relation("AssignedTasks", fields: [assignedToId], references: [id])
+  assignedBy   User?            @relation("AssignedByTasks", fields: [assignedById], references: [id])
+  createdBy    User             @relation("CreatedTasks", fields: [createdById], references: [id])
+  parentTask   Task?            @relation("TaskHierarchy", fields: [parentTaskId], references: [id])
+  subTasks     Task[]           @relation("TaskHierarchy")
+
+  attachments     TaskAttachment[]
+  checklistItems  TaskChecklist[]
+  comments        TaskComment[]
+  notes           TaskNote[]
+  timeEntries     TimeEntry[]
+  taskTimeEntries TaskTimeEntry[]
+  watchers        TaskWatcher[]
+  histories       TaskHistory[]
+
+  @@index([organizationId])
+  @@index([caseId])
+  @@index([assignedToId])
+  @@index([status])
+  @@index([priority])
+  @@index([dueDate])
+  @@index([categoryId])
+}
+
+model TaskCategory {
+  id             String       @id @default(uuid())
+  organizationId String
+  name           String
+  slug           String
+  description    String?
+  color          String?
+  icon           String?
+  isDefault      Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  tasks          Task[]
+
+  @@unique([organizationId, name])
+  @@unique([organizationId, slug])
+  @@index([organizationId])
+}
+
+model TaskAttachment {
+  id String @id @default(uuid())
+
+  taskId String
+
+  fileName     String
+  originalName String?
+  url          String
+  mimeType     String?
+  fileSize     Int?
+
+  uploadedById String?
+
+  createdAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  uploadedBy User?     @relation("TaskAttachmentUploadedBy", fields: [uploadedById], references: [id])
+  deletedAt  DateTime?
+}
+
+model TaskChecklist {
+  id String @id @default(uuid())
+
+  taskId String
+
+  title       String
+  description String?
+
+  isCompleted Boolean @default(false)
+
+  completedById String?
+  completedAt   DateTime?
+
+  createdById String
+
+  dueDate DateTime?
+
+  sortOrder Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  completedBy User? @relation("TaskChecklistCompletedBy", fields: [completedById], references: [id])
+  createdBy   User  @relation("ChecklistCreatedBy", fields: [createdById], references: [id])
+
+  @@index([taskId])
+}
+
+model TaskComment {
+  id String @id @default(uuid())
+
+  taskId String
+
+  userId String
+
+  comment String
+
+  createdAt DateTime @default(now())
+
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  user User @relation("TaskCommentUser", fields: [userId], references: [id])
+}
+
+model TaskWatcher {
+  id String @id @default(uuid())
+
+  taskId String
+
+  userId String
+
+  createdAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  user User @relation("TaskWatcherUser", fields: [userId], references: [id])
+
+  @@unique([taskId, userId])
+}
+
+model TaskHistory {
+  id String @id @default(uuid())
+
+  taskId String
+
+  action TaskHistoryAction
+
+  changedById String
+
+  fieldName String?
+
+  oldValue Json?
+
+  newValue Json?
+
+  remarks String?
+
+  createdAt DateTime @default(now())
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  changedBy User @relation("TaskHistoryChangedBy", fields: [changedById], references: [id])
+
+  @@index([taskId])
+  @@index([createdAt])
+}
+
+model TaskTimeEntry {
+  id String @id @default(uuid())
+
+  taskId String
+
+  userId String
+
+  startTime DateTime
+
+  endTime DateTime?
+
+  duration Int?
+
+  description String?
+
+  billable Boolean @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([taskId])
+  @@index([userId])
+}
+
+model TaskDependency {
+  id String @id @default(uuid())
+
+  taskId String
+
+  dependsOnTaskId String
+
+  dependencyType DependencyType
+
+  task Task @relation("TaskDependencies", fields: [taskId], references: [id])
+
+  dependsOn Task @relation("TaskDependents", fields: [dependsOnTaskId], references: [id])
+
+  @@unique([taskId, dependsOnTaskId])
+}
+
+model TaskNote {
+  id             String    @id @default(uuid())
+  taskId         String
+  organizationId String
+  title          String?
+  content        String
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  task         Task                 @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?                @relation("TaskNoteCreatedBy", fields: [createdById], references: [id])
+  attachments  TaskNoteAttachment[]
+  comments     TaskNoteComment[]
+
+  @@index([taskId])
+  @@index([organizationId])
+}
+
+model TaskNoteAttachment {
+  id           String    @id @default(uuid())
+  taskNoteId   String
+  fileName     String
+  storedName   String
+  originalName String?
+  url          String
+  mimeType     String?
+  fileSize     Int?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  deletedAt    DateTime?
+
+  taskNote  TaskNote @relation(fields: [taskNoteId], references: [id], onDelete: Cascade)
+  createdBy User?    @relation("TaskNoteAttachmentUploadedBy", fields: [createdById], references: [id])
+
+  @@index([taskNoteId])
+}
+
+model TaskNoteComment {
+  id             String    @id @default(uuid())
+  taskNoteId     String
+  organizationId String
+  content        String
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  deletedAt      DateTime?
+
+  taskNote     TaskNote     @relation(fields: [taskNoteId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("TaskNoteCommentCreatedBy", fields: [createdById], references: [id])
+
+  @@index([taskNoteId])
+  @@index([organizationId])
+}
+
+model TimeEntry {
+  id             String       @id @default(uuid())
+  description    String?
+  hoursLogged    Decimal
+  entryDate      DateTime     @default(now())
+  isBillable     Boolean      @default(true)
+  organizationId String
+  caseId         String?
+  taskId         String?
+  userId         String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  deletedAt      DateTime?
+  case           Case?        @relation(fields: [caseId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  task           Task?        @relation(fields: [taskId], references: [id])
+  user           User?        @relation("UserTimeEntries", fields: [userId], references: [id])
+
+  @@index([organizationId])
+  @@index([userId])
+  @@index([caseId])
+  @@index([taskId])
+  @@index([entryDate])
+}
+
+model LawyerAvailability {
+  id           String    @id @default(uuid())
+  lawyerId     String
+  dayOfWeek    Int // 0=Monday, 6=Sunday
+  startTime    String // "09:00"
+  endTime      String // "17:00"
+  slotDuration Int       @default(60) // minutes
+  timezone     String    @default("UTC")
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  deletedAt    DateTime?
+
+  lawyer User @relation("LawyerAvailability", fields: [lawyerId], references: [id], onDelete: Cascade)
+
+  @@index([lawyerId])
+  @@index([dayOfWeek])
+}
+
+model AppointmentRequest {
+  id                      String            @id @default(uuid())
+  appointmentDate         DateTime
+  startTime               DateTime?
+  endTime                 DateTime?
+  duration                Int               @default(60) // minutes
+  type                    AppointmentType   @default(consultation)
+  status                  AppointmentStatus @default(pending)
+  subject                 String?
+  description             String?
+  responseNote            String?
+  respondedAt             DateTime?
+  reasonForRejection      String?
+  proposedAlternativeDate DateTime?
+  meetingType             MeetingType       @default(in_person)
+  meetingLink             String?
+  location                String?
+  reminderAt              DateTime?
+  reminderSent            Boolean           @default(false)
+  notes                   String?
+  clientId                String
+  lawyerId                String
+  caseId                  String?
+  organizationId          String
+  createdById             String?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+  deletedAt               DateTime?
+
+  client       User                    @relation("AppointmentClient", fields: [clientId], references: [id], onDelete: Cascade)
+  lawyer       User                    @relation("AppointmentLawyer", fields: [lawyerId], references: [id], onDelete: Cascade)
+  case         Case?                   @relation(fields: [caseId], references: [id], onDelete: SetNull)
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?                   @relation("AppointmentCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  reschedules  AppointmentReschedule[]
+
+  @@index([clientId])
+  @@index([lawyerId])
+  @@index([organizationId])
+  @@index([caseId])
+  @@index([status])
+  @@index([appointmentDate])
+  @@index([organizationId, appointmentDate])
+}
+
+model AppointmentReschedule {
+  id                   String   @id @default(uuid())
+  appointmentRequestId String
+  originalDate         DateTime
+  newDate              DateTime
+  reason               String?
+  requestedById        String?
+  approvedById         String?
+  status               String   @default("requested") // requested, approved, rejected
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  appointmentRequest AppointmentRequest @relation(fields: [appointmentRequestId], references: [id], onDelete: Cascade)
+  requestedBy        User?              @relation("RescheduleRequestedBy", fields: [requestedById], references: [id], onDelete: SetNull)
+  approvedBy         User?              @relation("RescheduleApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([appointmentRequestId])
+}
+
+enum UserStatus {
+  pending
+  active
+  suspended
+  banned
+  inactive
+}
+
+enum BillingPeriod {
+  monthly
+  yearly
+}
+
+enum SubscriptionStatus {
+  active
+  cancelled
+  expired
+  inactive
+}
+
+enum PaymentStatus {
+  pending
+  completed
+  failed
+}
+
+enum PaymentMethod {
+  card
+  upi
+  netBanking
+  cash
+}
+
+enum RenewStatus {
+  success
+  failed
+  pending
+}
+
+enum OrganizationLicenseStatus {
+  active
+  expired
+  cancelled
+  inactive
+}
+
+enum OrganizationStatus {
+  active
+  inactive
+  suspended
+}
+
+enum TenantStatus {
+  active
+  inactive
+}
+
+enum PlanStatus {
+  active
+  inactive
+}
+
+enum Specialization {
+  criminal
+  civil
+  corporate
+  family
+  cyber
+  taxation
+  property
+  labor
+  immigration
+  intellectual_property
+  constitutional
+  consumer
+  arbitration
+  banking
+  insurance
+  environmental
+  international
+  human_rights
+  real_estate
+  startup
+}
+
+enum CaseStatus {
+  draft
+  open
+  investigation
+  hearing_scheduled
+  in_progress
+  judgement_reserved
+  won
+  lost
+  closed
+  archived
+  scheduled
+  completed
+  adjourned
+  cancelled
+  postponed
+}
+
+enum CasePriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum CaseType {
+  civil
+  criminal
+  family
+  corporate
+  taxation
+  property
+  labor
+  cyber
+  consumer
+  arbitration
+}
+
+enum NoteType {
+  internal
+  client
+  hearing
+  reminder
+}
+
+enum DocumentType {
+  petition
+  affidavit
+  evidence
+  judgement
+  notice
+  contract
+  invoice
+  identity
+  other
+}
+
+enum HearingStatus {
+  draft
+  open
+  investigation
+  hearing_scheduled
+  in_progress
+  judgement_reserved
+  won
+  lost
+  closed
+  archived
+  scheduled
+  completed
+  adjourned
+  cancelled
+  postponed
+}
+
+enum HearingType {
+  general
+  admission
+  evidence
+  arguments
+  cross_examination
+  examination
+  judgement
+  order
+  bail
+  mediation
+  settlement
+  mention
+  pre_trial
+  trial
+  appeal
+  other
+}
+
+enum CaseCategory {
+  divorce
+  child_custody
+  maintenance
+  domestic_violence
+  property_dispute
+  partition_suit
+  land_acquisition
+  cheque_bounce
+  recovery_suit
+  consumer_complaint
+  labor_dispute
+  wrongful_termination
+  cyber_fraud
+  data_breach
+  tax_appeal
+  trademark
+  copyright
+  patent
+  arbitration
+  criminal_bail
+  criminal_trial
+  criminal_appeal
+  company_law
+  insolvency
+  other
+}
+
+enum AppointmentStatus {
+  pending
+  confirmed
+  approved
+  rejected
+  rescheduled
+  completed
+  no_show
+  cancelled
+}
+
+enum AppointmentType {
+  consultation
+  follow_up
+  case_discussion
+  document_review
+  pre_trial
+  post_trial
+  client_meeting
+  general
+}
+
+enum MeetingType {
+  in_person
+  phone
+  video
+}
+
+enum TaskStatus {
+  todo
+  in_progress
+  review
+  blocked
+  completed
+  cancelled
+}
+
+enum TaskPriority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum RecurrenceType {
+  daily
+  weekly
+  monthly
+  yearly
+}
+
+enum DependencyType {
+  finish_to_start
+  start_to_start
+  finish_to_finish
+}
+
+enum TaskHistoryAction {
+  created
+  updated
+  assigned
+  unassigned
+  reassigned
+  status_changed
+  priority_changed
+  progress_updated
+  due_date_changed
+  start_date_changed
+  completed
+  reopened
+  attachment_added
+  attachment_removed
+  checklist_added
+  checklist_updated
+  checklist_completed
+  checklist_reopened
+  checklist_reordered
+  checklist_deleted
+  note_added
+  comment_added
+  label_added
+  label_removed
+  deleted
+  restored
+}
+
+enum MilestoneStatus {
+  pending
+  in_progress
+  completed
+}
+
+enum SmtpEncryption {
+  TLS
+  SSL
+  NONE
+}
+
+enum NotificationType {
+  task_reminder
+  hearing_reminder
+  case_status_update
+  appointment_reminder
+  document_expiry
+  case_assigned
+  case_member_removed
+  case_document_added
+  case_note_added
+  task_assigned
+  task_updated
+  task_commented
+  hearing_scheduled
+  hearing_updated
+  appointment_requested
+  appointment_confirmed
+  appointment_rescheduled
+  license_assigned
+  subscription_expiring
+  general
+}
+
+model Notification {
+  id             String           @id @default(uuid())
+  tenantId       String?
+  organizationId String?
+  recipientId    String
+  senderId       String?
+  title          String
+  message        String           @db.Text
+  type           NotificationType @default(general)
+  entityType     String?
+  entityId       String?
+  isRead         Boolean          @default(false)
+  readAt         DateTime?
+  metadata       Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+
+  tenant       Tenant?       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  recipient    User          @relation("RecipientNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender       User?         @relation("SenderNotifications", fields: [senderId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead])
+  @@index([organizationId])
+  @@index([tenantId])
+}
